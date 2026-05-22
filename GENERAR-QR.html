@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de QR Dinámicos - Valle de Chalco</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .config-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            font-family: monospace;
+            margin-top: 10px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 2px solid #e0e0e0;
+        }
+        .qr-container {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        button:hover { background: #0056b3; }
+        .download-all {
+            background: #28a745;
+            padding: 14px 28px;
+            font-size: 16px;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .card { page-break-inside: avoid; border: 2px solid #000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header no-print">
+            <h1>🔗 Generador de QR Dinámicos</h1>
+            <p>Municipio de Valle de Chalco Solidaridad</p>
+        </div>
+
+        <div class="config-box no-print">
+            <strong style="color: #856404;">⚙️ Configurar URL de Verificación</strong>
+            <p style="margin: 10px 0; font-size: 14px; color: #856404;">
+                Ingresa la URL de tu sitio desplegado en Vercel:
+            </p>
+            <input type="text" id="baseUrl" placeholder="https://tu-proyecto.vercel.app/verificar" value="https://tu-proyecto.vercel.app/verificar">
+            <button onclick="generarTodosLosQR()" style="background: #28a745; margin-top: 15px;">
+                🔄 Generar QR con esta URL
+            </button>
+        </div>
+
+        <div class="no-print" style="text-align: center; margin-bottom: 20px;">
+            <button class="download-all" onclick="descargarTodos()">📥 Descargar Todos los QR</button>
+            <button class="download-all" onclick="window.print()" style="background: #6c757d; margin-left: 10px;">🖨️ Imprimir Credenciales</button>
+        </div>
+
+        <div class="grid" id="credenciales"></div>
+    </div>
+
+    <script>
+        const empleados = [
+            { id: 1, folio: 'ENL-2025-001', nombre: 'ALBERTO HERNÁNDEZ MONTER', puesto: 'Enlace Administrativo' },
+            { id: 2, folio: 'ENL-2025-002', nombre: 'GABRIEL HERNANDEZ MONTER', puesto: 'Enlace Administrativo' },
+            { id: 3, folio: 'ENL-2025-003', nombre: 'ISABEL BAUTISTA GARCÍA', puesto: 'Enlace Administrativo' },
+            { id: 4, folio: 'ENL-2025-004', nombre: 'PAUL DANIEL HERNÁNDEZ MONTER', puesto: 'Enlace Administrativo' },
+            { id: 5, folio: 'ENL-2025-005', nombre: 'ARACELI MARTÍNEZ VILLEDA', puesto: 'Enlace Administrativo' },
+            { id: 6, folio: 'ENL-2025-006', nombre: 'CASANDRA MONSERRAT HERNANDEZ TRUJILLO', puesto: 'Enlace Administrativo' },
+            { id: 7, folio: 'ENL-2025-007', nombre: 'STHEFANY VARGAS AVILES', puesto: 'Enlace Administrativo' }
+        ];
+
+        function generarTodosLosQR() {
+            const baseUrl = document.getElementById('baseUrl').value;
+            const container = document.getElementById('credenciales');
+            container.innerHTML = '';
+
+            empleados.forEach(emp => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                        <div style="font-size: 11px; margin-bottom: 4px;">MUNICIPIO DE VALLE DE CHALCO SOLIDARIDAD</div>
+                        <div style="font-size: 16px; font-weight: 700;">PERSONAL AUTORIZADO - QR DINÁMICO</div>
+                    </div>
+                    <div class="qr-container" id="qr-${emp.id}"></div>
+                    <div style="margin-bottom: 16px;">
+                        <div style="font-size: 12px; color: #666; font-weight: 600;">NOMBRE COMPLETO</div>
+                        <div style="font-size: 15px; font-weight: 700; color: #1a1a1a;">${emp.nombre}</div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                        <div>
+                            <div style="font-size: 12px; color: #666; font-weight: 600;">PUESTO</div>
+                            <div style="font-size: 13px; color: #333;">${emp.puesto}</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; color: #666; font-weight: 600;">FOLIO</div>
+                            <div style="font-size: 14px; color: #333; font-family: monospace;">${emp.folio}</div>
+                        </div>
+                    </div>
+                    <div style="background: #e7f3ff; padding: 10px; border-radius: 6px; font-size: 11px; font-family: monospace; word-break: break-all; color: #004085; margin-bottom: 12px;">
+                        <strong>URL:</strong> ${baseUrl}?folio=${emp.folio}
+                    </div>
+                    <div style="border-top: 2px solid #e0e0e0; padding-top: 12px; font-size: 11px; color: #666; text-align: center;">
+                        QR Dinámico - Se actualiza automáticamente • Vigencia: 2025
+                    </div>
+                    <button class="no-print" onclick="descargarQR('${emp.folio}', '${emp.nombre}')">📥 Descargar QR</button>
+                `;
+                container.appendChild(card);
+
+                const qrUrl = `${baseUrl}?folio=${emp.folio}`;
+                const qrDiv = document.getElementById(`qr-${emp.id}`);
+                qrDiv.innerHTML = '';
+                new QRCode(qrDiv, {
+                    text: qrUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            });
+        }
+
+        function descargarQR(folio, nombre) {
+            const qrCanvas = document.querySelector(`#qr-${empleados.find(e => e.folio === folio).id} canvas`);
+            const link = document.createElement('a');
+            link.download = `QR_Dinamico_${folio}_${nombre.replace(/\s/g, '_')}.png`;
+            link.href = qrCanvas.toDataURL();
+            link.click();
+        }
+
+        function descargarTodos() {
+            empleados.forEach((emp, index) => {
+                setTimeout(() => descargarQR(emp.folio, emp.nombre), index * 500);
+            });
+        }
+
+        // Generar QR al cargar la página
+        window.onload = generarTodosLosQR;
+    </script>
+</body>
+</html>
